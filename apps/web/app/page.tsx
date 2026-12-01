@@ -1,66 +1,84 @@
-import { POINTS_RULES, formatMXN } from '@ecom/shared';
-import { NeoButton } from '@ecom/ui';
-import { parseProductQuery } from '../lib/query-hints';
+import Link from 'next/link';
+import { formatMXN, totalStock } from '@ecom/shared';
+import { fetchProducts } from '../lib/api';
 
-const SAMPLE_PRODUCTS = [
-  {
-    sku: 'LAP-I9-126',
-    name: 'Laptop profesional Core i9 128 GB RAM',
-    priceCents: 6_032_000,
-    stock: '4 en Demo Tijuana · 1 en Tecnología del Bajío',
-  },
-  {
-    sku: 'LAP-I7-32',
-    name: 'Laptop empresarial Core i7 32 GB RAM',
-    priceCents: 3_450_000,
-    stock: '7 en Demo CDMX Sur',
-  },
-  {
-    sku: 'UPS-1500',
-    name: 'UPS 1500 VA regulador',
-    priceCents: 289_000,
-    stock: '12 en Demo Tijuana',
-  },
-];
+export const dynamic = 'force-dynamic';
 
-export default function HomePage() {
-  const exampleQuery = 'computadora core i9 con 126 gb en ram';
-  const hint = parseProductQuery(exampleQuery);
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
+  const { items, source } = await fetchProducts(q);
 
   return (
     <main>
-      <section className="card">
-        <p className="muted">ecom.iamet.mx · andamiaje F1</p>
-        <h1>Tienda electrónica IAMET</h1>
-        <p>
-          Catálogo de nuestros distribuidores con existencias por almacén, entrega en varias
-          direcciones, puntos por factura pagada y línea de crédito a 30 días.
-        </p>
+      <section className="hero">
+        <p className="eyebrow">Catálogo de distribuidores · existencias por almacén</p>
+        <h1>Equipa a tu empresa con entrega en toda la república</h1>
         <p className="muted">
-          Puntos: {Math.round(POINTS_RULES.earnRate * 100)} % de cada factura pagada · canje máximo{' '}
-          {Math.round(POINTS_RULES.redeemCapRatio * 100)} % del carrito · vigencia{' '}
-          {POINTS_RULES.validityMonths} meses.
+          Consulta en qué almacén está cada pieza, arma tu carrito y cotiza con puntos, línea de
+          crédito o pago en línea.
         </p>
-        <NeoButton>Ver catálogo</NeoButton>
+        <form className="search" action="/">
+          <input
+            type="search"
+            name="q"
+            defaultValue={q ?? ''}
+            placeholder="Busca: laptop i9, antivirus, mochila, UPS…"
+            aria-label="Buscar productos"
+          />
+          <button type="submit">Buscar</button>
+        </form>
+        <p className="source">
+          {source === 'api' ? (
+            <span className="badge ok">Conectado a la API</span>
+          ) : (
+            <span className="badge warn">Datos de muestra (la API no respondió)</span>
+          )}
+          {q ? <span className="muted"> · resultados para “{q}”</span> : null}
+        </p>
       </section>
 
       <section className="grid">
-        {SAMPLE_PRODUCTS.map((product) => (
-          <article key={product.sku} className="card">
-            <h2>{product.name}</h2>
-            <p className="muted">{product.stock}</p>
-            <p>{formatMXN(product.priceCents)}</p>
+        {items.length === 0 ? (
+          <article className="card">
+            <h2>Sin resultados</h2>
+            <p className="muted">Prueba con “i9”, “UPS”, “Office” o limpia la búsqueda.</p>
           </article>
-        ))}
-      </section>
-
-      <section className="card" style={{ marginTop: '2rem' }}>
-        <h2>Asistente de IA (vista previa)</h2>
-        <p className="muted">Consulta de ejemplo: “{exampleQuery}”</p>
-        <p>
-          Interpretación: procesador {hint.cpu ?? 'sin especificar'}, memoria{' '}
-          {hint.ramGb ? `${hint.ramGb} GB` : 'sin especificar'}.
-        </p>
+        ) : (
+          items.map((product) => {
+            const stock = totalStock(product);
+            return (
+              <article key={product.sku} className="card product">
+                <p className="eyebrow">
+                  {product.brand} · {product.category}
+                </p>
+                <h2>
+                  <Link href={`/productos/${product.sku}`}>{product.name}</Link>
+                </h2>
+                <p className="price">{formatMXN(product.priceCents)}</p>
+                <p className={stock > 0 ? 'stock' : 'stock out'}>
+                  {stock > 0 ? `${stock} piezas disponibles` : 'Sin existencias'}
+                </p>
+                <ul className="warehouses">
+                  {product.warehouses.map((warehouse) => (
+                    <li key={warehouse.warehouseCode}>
+                      <span>{warehouse.warehouseName}</span>
+                      <span className="muted">
+                        {warehouse.city}, {warehouse.state} · {warehouse.available}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Link className="cta" href={`/productos/${product.sku}`}>
+                  Ver ficha y agregar
+                </Link>
+              </article>
+            );
+          })
+        )}
       </section>
     </main>
   );

@@ -12,7 +12,7 @@ export class CatalogController {
 
   @Get('products/:sku')
   detail(@Param('sku') sku: string) {
-    const product = this.catalog.findAvailable(sku);
+    const product = this.catalog.findBySku(sku);
     if (!product) {
       throw new NotFoundException(`Producto ${sku} no encontrado`);
     }
