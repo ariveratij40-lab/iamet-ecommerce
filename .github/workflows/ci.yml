@@ -21,7 +21,7 @@ jobs:
       - name: Validar compose de staging y producción
         run: |
           python3 - <<'PY'
-          import yaml, sys
+          import yaml
           for f in ("deploy/docker-compose.staging.yml", "deploy/docker-compose.prod.yml"):
               with open(f) as fh:
                   yaml.safe_load(fh)
@@ -35,18 +35,33 @@ jobs:
   build:
     name: Lint, tipos, pruebas y build
     runs-on: ubuntu-latest
-    if: hashFiles('package.json') != ''
     steps:
       - uses: actions/checkout@v4
+      - name: Detectar el paquete de la aplicación
+        id: pkg
+        run: |
+          if [ -f package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Sin package.json todavía (se agrega en F1); se omiten lint, tipos, pruebas y build."
+          fi
       - uses: pnpm/action-setup@v4
+        if: steps.pkg.outputs.present == 'true'
         with:
           version: 9
       - uses: actions/setup-node@v4
+        if: steps.pkg.outputs.present == 'true'
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.pkg.outputs.present == 'true'
       - run: pnpm lint
+        if: steps.pkg.outputs.present == 'true'
       - run: pnpm typecheck
+        if: steps.pkg.outputs.present == 'true'
       - run: pnpm test -- --run
+        if: steps.pkg.outputs.present == 'true'
       - run: pnpm build
+        if: steps.pkg.outputs.present == 'true'
