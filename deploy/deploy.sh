@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
 # =====================================================================
 # deploy.sh · despliegue de ecom.iamet.mx en el VPS IONOS
-# Uso: ./deploy.sh <staging|prod>
-# Requisitos: docker con compose v2, acceso al repositorio en
-# /opt/apps/ecom-iamet/<entorno> y archivo .env.<entorno>.
+# Uso: ./deploy/deploy.sh <staging|prod>
+# Requisitos: docker con compose v2, el checkout del repositorio en
+# /opt/apps/ecom-iamet/<entorno> y el archivo privado .env.<entorno>
+# en la raíz de ese checkout (nunca dentro de deploy/).
+#
+# Estructura esperada:
+#   /opt/apps/ecom-iamet/staging/            <- raíz del clon (git)
+#   ├── .env.staging                         <- secretos, chmod 600
+#   ├── deploy/docker-compose.staging.yml    <- versionado
+#   ├── deploy/deploy.sh                     <- este script
+#   └── apps/, packages/, ...
 # =====================================================================
 set -euo pipefail
 
@@ -13,17 +21,19 @@ if [[ "$ENVIRONMENT" != "staging" && "$ENVIRONMENT" != "prod" ]]; then
   exit 1
 fi
 
-APP_ROOT="/opt/apps/ecom-iamet/${ENVIRONMENT}"
-COMPOSE_FILE="docker-compose.${ENVIRONMENT}.yml"
-ENV_FILE=".env.${ENVIRONMENT}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_ROOT="${APP_ROOT:-$(dirname "$SCRIPT_DIR")}"
+COMPOSE_FILE="$SCRIPT_DIR/docker-compose.${ENVIRONMENT}.yml"
+ENV_FILE="$APP_ROOT/.env.${ENVIRONMENT}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
 
 cd "$APP_ROOT"
-[[ -f "$ENV_FILE" ]] || { echo "ERROR: falta $APP_ROOT/$ENV_FILE" >&2; exit 1; }
+[[ -f "$ENV_FILE" ]] || { echo "ERROR: falta $ENV_FILE (cópialo de deploy/.env.${ENVIRONMENT}.example)" >&2; exit 1; }
+[[ -f "$COMPOSE_FILE" ]] || { echo "ERROR: falta $COMPOSE_FILE" >&2; exit 1; }
 
 TAG="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD 2>/dev/null || date +%Y%m%d%H%M%S)}"
 PREV_TAG="$(grep -E '^IMAGE_TAG=' "$ENV_FILE" | tail -1 | cut -d= -f2- || true)"
-echo "$PREV_TAG" > .previous_tag
+echo "$PREV_TAG" > "$APP_ROOT/.previous_tag"
 export IMAGE_TAG="$TAG"
 
 compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
@@ -31,18 +41,24 @@ compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 log() { printf '\n[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 
 log "Desplegando $ENVIRONMENT con etiqueta $TAG (anterior: ${PREV_TAG:-ninguna})"
+log "Raíz: $APP_ROOT · Compose: $COMPOSE_FILE · Entorno: $ENV_FILE"
 
 log "1/4 Construyendo imágenes"
-compose build --pull
+if grep -qE '^[[:space:]]+build:' "$COMPOSE_FILE"; then
+  compose build --pull
+else
+  log "El Compose no declara build; se usan las imágenes $REGISTRY/$TAG existentes."
+fi
 
 log "2/4 Aplicando migraciones"
-./migrate.sh "$ENVIRONMENT"
+bash "$SCRIPT_DIR/migrate.sh" "$ENVIRONMENT"
 
 log "3/4 Levantando contenedores"
 compose up -d --remove-orphans
 
 log "4/4 Verificando salud"
 deadline=$((SECONDS + HEALTH_TIMEOUT))
+pending=1
 while (( SECONDS < deadline )); do
   pending=0
   for name in "ecom_api_${ENVIRONMENT}" "ecom_web_${ENVIRONMENT}"; do
@@ -52,7 +68,9 @@ while (( SECONDS < deadline )); do
       *) pending=1 ;;
     esac
   done
-  (( pending == 0 )) && break
+  if (( pending == 0 )); then
+    break
+  fi
   sleep 5
 done
 

@@ -1,0 +1,31 @@
+{
+  "name": "ecom-iamet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tienda electrónica B2B de IAMET: catálogo multi-distribuidor, puntos, crédito, cotizaciones, reportes y agente de IA",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=11.0.0"
+  },
+  "scripts": {
+    "build:shared": "pnpm --filter @ecom/shared build",
+    "lint": "eslint .",
+    "typecheck": "pnpm build:shared && pnpm -r --if-present typecheck",
+    "test": "pnpm build:shared && vitest run",
+    "build": "pnpm build:shared && pnpm --filter @ecom/worker build && pnpm --filter @ecom/api build && pnpm --filter @ecom/web build",
+    "dev:api": "pnpm --filter @ecom/api start:dev",
+    "dev:web": "pnpm --filter @ecom/web dev",
+    "compose:config": "docker compose --env-file .env.staging -f deploy/docker-compose.staging.yml config --quiet",
+    "compose:build": "docker compose --env-file .env.staging -f deploy/docker-compose.staging.yml build web api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

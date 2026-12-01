@@ -545,11 +545,11 @@ Internet → global_nginx (443, TLS) → ecom_web_{env}:3000  (storefront)
 
 ```
 /opt/apps/ecom-iamet/
-├── staging/   docker-compose.staging.yml  .env.staging  releases/
-└── prod/      docker-compose.prod.yml     .env.prod     releases/
+├── staging/   git clone + .env.staging + deploy/ (Compose y scripts) + apps/ + packages/
+└── prod/      git clone + .env.prod  + deploy/ (Compose y scripts) + apps/ + packages/
 ```
 
-Los archivos de referencia están en `deploy/`: `docker-compose.staging.yml`, `docker-compose.prod.yml`, `.env.staging.example`, `.env.prod.example`, `deploy.sh`, `migrate.sh`, `rollback.sh`, `nginx/ecom.iamet.mx.conf` y `README.md`.
+Cada entorno es un clon completo del repositorio: el `.env` privado queda en la raíz del clon y los archivos de referencia siguen en `deploy/` (`docker-compose.staging.yml`, `docker-compose.prod.yml`, `.env.staging.example`, `.env.prod.example`, `deploy.sh`, `migrate.sh`, `rollback.sh`, `nginx/ecom.iamet.mx.conf` y `README.md`). Los scripts resuelven la raíz a partir de su propia ubicación y Compose lee el `.env` con `env_file: ../.env.<entorno>`.
 
 ### 13.3 Requisitos previos en el VPS
 
@@ -582,8 +582,8 @@ Meilisearch consume ~1 GB por cada 100 mil productos indexados; Redis, menos de 
 
 ### 13.5 CI/CD y respaldos
 
-- **Pipeline:** GitHub Actions (ver 13.6) → build de imágenes → *push* a registro (GHCR o registro privado en el VPS) → `deploy.sh staging` → pruebas → promoción a prod con aprobación.
-- **Migraciones:** `migrate.sh` ejecuta `prisma migrate deploy` dentro del contenedor API antes de levantar la nueva versión; si falla, `rollback.sh` restaura la etiqueta anterior.
+- **Pipeline:** GitHub Actions (ver 13.6) → lint, tipos, pruebas y build del workspace → construcción de las imágenes web y api con el Compose de staging → *push* a registro (GHCR o registro privado en el VPS) → `./deploy/deploy.sh staging` → pruebas → promoción a prod con aprobación.
+- **Migraciones:** `./deploy/migrate.sh` ejecuta `prisma migrate deploy` dentro del contenedor API antes de levantar la nueva versión (mientras no exista `apps/api/prisma/schema.prisma`, se omite); si falla, `./deploy/rollback.sh` restaura la etiqueta anterior.
 - **Respaldos:** `pg_dump` diario comprimido y cifrado a R2 (`backups/ecom/`), retención 30 días; prueba de restauración mensual documentada.
 - **Monitoreo:** `/health` en API y web, Uptime Kuma, Sentry para errores, alertas a correo/WhatsApp.
 
@@ -593,28 +593,29 @@ El código vive en el repositorio **`iamet-ecommerce`** de la cuenta de IAMET en
 
 ```
 iamet-ecommerce/
-├── apps/            (se crean en F1)
+├── package.json · pnpm-workspace.yaml · pnpm-lock.yaml   ← workspace (F1)
+├── apps/
 │   ├── web/         Next.js 16 · storefront y admin
-│   ├── api/         NestJS 12 · REST /api
+│   ├── api/         NestJS 12 · REST /api y dist/worker.js
 │   └── worker/      BullMQ · catálogo, CFDI, PDF y reportes
-├── packages/        (se crean en F1)
-│   ├── shared/      Tipos y esquemas Zod compartidos
-│   └── ui/          Componentes del storefront
-├── deploy/          Compose, Nginx y scripts de despliegue  ← ya publicado
-├── docs/            Arquitectura, DDL y pruebas            ← ya publicado
-└── .github/workflows/   ci.yml · deploy.yml                ← ya publicado
+├── packages/
+│   ├── shared/      Reglas, tipos y esquemas Zod compartidos
+│   └── ui/          Componentes del storefront (neumorfismo)
+├── deploy/          Compose, Nginx y scripts de despliegue
+├── docs/            Arquitectura, DDL y pruebas
+└── .github/workflows/   ci.yml · deploy.yml
 ```
 
 - **Ramas:** `main` protegida; el trabajo va en `feat/…`, `fix/…` y `chore/…` de vida corta.
 - **Merge:** solo por *pull request* con una revisión aprobada y CI en verde, con *squash merge*.
 - **Versionado:** etiquetas `v1.2.3`; staging despliega `main` y producción despliega una etiqueta.
-- **CI:** `ci.yml` valida compose y scripts, y cuando existe código corre pnpm, lint, typecheck, pruebas y build de las tres apps.
-- **CD:** `deploy.yml` entra por SSH al VPS con etiqueta o aprobación manual y ejecuta `deploy.sh` en el entorno elegido.
+- **CI:** `ci.yml` valida Compose y scripts con ShellCheck, corre `pnpm install --frozen-lockfile`, lint, tipos, pruebas y build de las tres apps, y construye las imágenes web y api con el Compose de staging verificando dentro de la imagen de la API que existan `dist/main.js` y `dist/worker.js`.
+- **CD:** `deploy.yml` entra por SSH al VPS con etiqueta o aprobación manual, hace *checkout* del tag en `/opt/apps/ecom-iamet/<entorno>` y ejecuta `./deploy/deploy.sh <entorno>`.
 - **Secretos:** viven en GitHub Environments (`staging`, `production`), nunca en el repositorio: `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `R2_*`, `PAC_*`, `MP_*` y `OPENAI_API_KEY`.
 - **Protecciones:** *branch protection*, `CODEOWNERS`, Dependabot y *secret scanning* activados.
 - **Higiene:** `.env`, llaves y `node_modules` quedan fuera por `.gitignore`; el repositorio no contiene credenciales.
 
-El primer *push* sube el andamiaje actual (`deploy/`, `docs/` y los flujos de `.github/workflows/`), de modo que el equipo clona, configura los secretos y levanta staging con `deploy.sh`.
+El primer *push* subió `deploy/`, `docs/` y los flujos; F1 agregó el workspace pnpm con `apps/web`, `apps/api` y `apps/worker`, los Dockerfiles con target `runner` y la corrección de rutas de los scripts, de modo que el equipo clona, configura el `.env` en la raíz del clon y levanta staging con `./deploy/deploy.sh staging`.
 
 ---
 

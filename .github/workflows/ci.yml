@@ -12,6 +12,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  PNPM_VERSION: 11.25.0
+  NODE_VERSION: 22
+
 jobs:
   infra:
     name: Validar infraestructura
@@ -27,41 +31,69 @@ jobs:
                   yaml.safe_load(fh)
               print(f"{f}: OK")
           PY
+      - name: Validar el Compose de staging con un .env de prueba
+        run: |
+          cp deploy/.env.staging.example .env.staging
+          sed -i 's/^MEILI_MASTER_KEY=.*/MEILI_MASTER_KEY=ci-meili-key-0123456789/' .env.staging
+          sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=ci/' .env.staging
+          docker compose --env-file .env.staging -f deploy/docker-compose.staging.yml config --quiet
+          echo "compose config OK"
       - name: ShellCheck de los scripts de despliegue
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
           shellcheck deploy/deploy.sh deploy/migrate.sh deploy/rollback.sh
 
-  build:
+  quality:
     name: Lint, tipos, pruebas y build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Detectar el paquete de la aplicación
-        id: pkg
-        run: |
-          if [ -f package.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "Sin package.json todavía (se agrega en F1); se omiten lint, tipos, pruebas y build."
-          fi
       - uses: pnpm/action-setup@v4
-        if: steps.pkg.outputs.present == 'true'
         with:
-          version: 9
+          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v4
-        if: steps.pkg.outputs.present == 'true'
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-        if: steps.pkg.outputs.present == 'true'
-      - run: pnpm lint
-        if: steps.pkg.outputs.present == 'true'
-      - run: pnpm typecheck
-        if: steps.pkg.outputs.present == 'true'
-      - run: pnpm test -- --run
-        if: steps.pkg.outputs.present == 'true'
-      - run: pnpm build
-        if: steps.pkg.outputs.present == 'true'
+      - name: Instalar dependencias del workspace
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Tipos
+        run: pnpm typecheck
+      - name: Pruebas
+        run: pnpm test
+      - name: Build de API, worker y web
+        run: pnpm build
+
+  images:
+    name: Construir imágenes con el Compose de staging
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar .env de prueba en la raíz del checkout
+        run: |
+          cp deploy/.env.staging.example .env.staging
+          sed -i 's/^MEILI_MASTER_KEY=.*/MEILI_MASTER_KEY=ci-meili-key-0123456789/' .env.staging
+          sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=ci/' .env.staging
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir web y api desde deploy/
+        run: docker compose --env-file .env.staging -f deploy/docker-compose.staging.yml build web api
+      - name: Verificar que la imagen de la API contiene dist/worker.js
+        run: |
+          docker run --rm --entrypoint sh local/ecom-api:ci -c \
+            'test -f dist/main.js && test -f dist/worker.js && test -f dist/worker/main.js && echo "api: main.js + worker.js OK"'
+      - name: Verificar que la imagen web contiene el servidor standalone
+        run: |
+          docker run --rm --entrypoint sh local/ecom-web:ci -c \
+            'test -f apps/web/server.js && echo "web: server.js OK"'
+      - name: Humo de la API en la imagen
+        run: |
+          docker run -d --name api-smoke -p 4000:4000 local/ecom-api:ci
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:4000/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:4000/health
+          docker rm -f api-smoke
