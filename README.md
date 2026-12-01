@@ -1,5 +1,7 @@
 # ecom.iamet.mx · Paquete de arquitectura
 
+[![CI](https://github.com/ariveratij40-lab/iamet-ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/ariveratij40-lab/iamet-ecommerce/actions/workflows/ci.yml)
+
 Documento base para la construcción de la tienda electrónica en el VPS IONOS de IAMET: catálogo multi-distribuidor, inventario por almacén en toda la república, entregas en varias direcciones, puntos, crédito, cotizaciones en PDF, reportes y agente de IA.
 
 ## Contenido
