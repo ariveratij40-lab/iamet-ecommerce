@@ -1,0 +1,48 @@
+direction: down
+
+vars: {
+  d2-config: {
+    theme-id: 200
+    pad: 30
+  }
+}
+
+start: "Cliente arma el carrito" {shape: oval; style: {fill: "#122036"; stroke: "#2f81f7"; font-color: "#e8eefc"}}
+pricing: "Motor de precios\nlista asignada + stock por sucursal" {style: {fill: "#122036"; stroke: "#4b6a9b"; font-color: "#e8eefc"}}
+
+puntos: "¿Puntos disponibles\ny producto elegible?" {shape: diamond; style: {fill: "#1a2438"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+aplicar: "Aplicar puntos\nhasta el tope de canje" {style: {fill: "#0f2a24"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+sin_puntos: "Sin canje" {style: {fill: "#141c2b"; stroke: "#3b4d6b"; font-color: "#e8eefc"}}
+
+saldo: "¿Saldo restante = 0?" {shape: diamond; style: {fill: "#1a2438"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+
+credito: "¿Crédito aprobado y\ncupo disponible suficiente?" {shape: diamond; style: {fill: "#1a2438"; stroke: "#f5b547"; font-color: "#e8eefc"}}
+reservar: "Reservar cupo\n(SELECT ... FOR UPDATE)" {style: {fill: "#2a2412"; stroke: "#f5b547"; font-color: "#e8eefc"}}
+facturar: "Orden a crédito\nCFDI 4.0 (PPD) + REP\nal registrar el pago" {style: {fill: "#2a2412"; stroke: "#f5b547"; font-color: "#e8eefc"}}
+
+online: "Pago en línea\ntarjeta · SPEI · OXXO · MSI" {style: {fill: "#241b33"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+intencion: "Intención de pago\nIdempotency-Key" {style: {fill: "#241b33"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+webhook: "Webhook firmado\ny conciliación" {style: {fill: "#241b33"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+confirmado: "¿Pago confirmado?" {shape: diamond; style: {fill: "#241b33"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+cancelar: "Cancelar orden (60 min)\nliberar puntos y cupo" {style: {fill: "#331a1f"; stroke: "#f2647a"; font-color: "#e8eefc"}}
+
+puntos_ok: "Orden pagada con puntos" {style: {fill: "#0f2a24"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+ledger: "Acreditar puntos\nledger idempotente por UUID" {style: {fill: "#0f2a24"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+fin: "Cerrar orden y notificar" {shape: oval; style: {fill: "#122036"; stroke: "#2f81f7"; font-color: "#e8eefc"}}
+
+start -> pricing -> puntos
+puntos -> aplicar: "Sí"
+puntos -> sin_puntos: "No"
+aplicar -> saldo
+sin_puntos -> saldo
+saldo -> puntos_ok: "Sí"
+saldo -> credito: "No"
+credito -> reservar: "Sí"
+credito -> online: "No"
+reservar -> facturar
+facturar -> ledger
+online -> intencion -> webhook -> confirmado
+confirmado -> ledger: "Sí"
+confirmado -> cancelar: "No"
+puntos_ok -> ledger
+ledger -> fin

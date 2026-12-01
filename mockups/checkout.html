@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Mockup · Checkout tres vías</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .main { gap: 24px; padding: 22px 28px 26px; }
+  .col-cart { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .col-sum { width: 452px; display: flex; flex-direction: column; gap: 12px; }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+  .page-head p { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+
+  .steps { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--dim); }
+  .step { display: flex; align-items: center; gap: 7px; }
+  .step i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; background: var(--surface-3); border: 1px solid var(--stroke); }
+  .step.done i { background: rgba(61,220,151,.15); border-color: rgba(61,220,151,.5); color: var(--green); }
+  .step.now { color: var(--text); }
+  .step.now i { background: rgba(47,129,247,.2); border-color: rgba(47,129,247,.6); color: #9CC6FF; }
+  .step-line { width: 26px; height: 1px; background: var(--stroke); }
+
+  .items { padding: 6px 18px; }
+  .item { display: flex; gap: 16px; align-items: center; padding: 14px 0; }
+  .item + .item { border-top: 1px solid var(--stroke); }
+  .thumb { width: 74px; height: 64px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--stroke); display: grid; place-items: center; flex: 0 0 74px; }
+  .item-info { flex: 1; min-width: 0; }
+  .item-info b { font-size: 13.5px; font-weight: 600; display: block; }
+  .item-info span { font-size: 11.5px; color: var(--dim); }
+  .qty { display: flex; align-items: center; gap: 0; border: 1px solid var(--stroke); border-radius: 10px; overflow: hidden; background: var(--bg-2); }
+  .qty span { width: 30px; height: 30px; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+  .qty b { width: 34px; text-align: center; font-size: 12.5px; }
+  .line-price { width: 120px; text-align: right; font-weight: 600; font-size: 13.5px; }
+  .remove { color: var(--dim); font-size: 16px; margin-left: 6px; }
+
+  .note-bar { display: flex; gap: 12px; align-items: center; padding: 12px 16px; font-size: 12px; color: var(--muted); }
+  .note-bar b { color: var(--text); font-weight: 600; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .info-card { padding: 13px 16px; }
+  .info-card h4 { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); font-weight: 600; margin-bottom: 6px; }
+  .info-card b { font-size: 12.5px; font-weight: 600; display: block; }
+  .info-card p { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .info-card .edit { color: #7FB6FF; font-size: 10.5px; float: right; margin-top: -18px; }
+
+  .sum-card { padding: 16px 18px; }
+  .sum-card h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+  .sum-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); padding: 5px 0; }
+  .sum-row b { color: var(--text); font-weight: 600; }
+  .sum-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--stroke); }
+  .sum-total span { font-size: 13px; color: var(--muted); }
+  .sum-total b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+
+  .pay-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .pay-title h3 { margin: 0; }
+  .pay-option {
+    border-radius: 14px; border: 1px solid var(--stroke); background: var(--bg-2);
+    padding: 10px 12px; display: flex; gap: 11px; align-items: flex-start; margin-bottom: 7px;
+    box-shadow: var(--shadow-in);
+  }
+  .pay-option.on { border-color: rgba(61,220,151,.45); background: linear-gradient(150deg, rgba(61,220,151,.10), rgba(61,220,151,.03)); box-shadow: 0 8px 22px rgba(0,0,0,.3), inset 0 0 0 1px rgba(61,220,151,.12); }
+  .pay-option.on-credit { border-color: rgba(245,181,71,.45); background: linear-gradient(150deg, rgba(245,181,71,.10), rgba(245,181,71,.03)); box-shadow: 0 8px 22px rgba(0,0,0,.3), inset 0 0 0 1px rgba(245,181,71,.12); }
+  .radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #46587A; flex: 0 0 18px; margin-top: 2px; display: grid; place-items: center; }
+  .pay-option.on .radio { border-color: var(--green); }
+  .pay-option.on .radio::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .pay-option.on-credit .radio { border-color: var(--amber); }
+  .pay-option.on-credit .radio::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .pay-body { flex: 1; }
+  .pay-body b { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .pay-body p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .pay-amount { text-align: right; font-weight: 700; font-size: 13.5px; }
+  .pay-amount small { display: block; font-size: 10.5px; color: var(--dim); font-weight: 500; }
+
+  .pay-total { margin-top: 8px; padding: 10px 13px; border-radius: 14px; background: rgba(47,129,247,.08); border: 1px solid rgba(47,129,247,.25); }
+  .pay-total .row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 3px 0; }
+  .pay-total .row b { color: var(--text); }
+  .pay-total .row.big { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+  .pay-total .row.big b { color: var(--green); font-size: 16px; }
+
+  .confirm { width: 100%; height: 44px; font-size: 14px; margin-top: 2px; }
+  .legal { font-size: 10.5px; color: var(--dim); text-align: center; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">I</div>
+      <div class="brand-name">IAMET</div>
+      <div class="brand-tag">ecom</div>
+    </div>
+    <div class="search">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      Buscar por producto, marca o número de parte…
+      <span class="hint">Ctrl K</span>
+    </div>
+    <nav class="nav">
+      <span class="active">Productos</span><span>Marcas</span><span>Ofertas</span><span>Soluciones</span><span>Soporte</span>
+    </nav>
+    <div class="top-right">
+      <div class="icon-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/></svg>
+        <span class="badge-dot" style="background:#2F81F7; box-shadow:0 0 8px #2F81F7"></span>
+      </div>
+      <div class="user">
+        <div class="avatar">CN</div>
+        <div class="user-meta"><b>Comercial del Norte</b><span>Lista B2B · Crédito 30 días</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="col-cart">
+      <div class="page-head">
+        <div>
+          <h1>Tu carrito</h1>
+          <p>3 artículos · precios de tu lista B2B · existencias reservadas 60 min</p>
+        </div>
+        <div class="steps">
+          <div class="step done"><i>✓</i> Carrito</div>
+          <div class="step-line"></div>
+          <div class="step now"><i>2</i> Pago</div>
+          <div class="step-line"></div>
+          <div class="step"><i>3</i> Factura</div>
+        </div>
+      </div>
+
+      <div class="items card">
+        <div class="item">
+          <div class="thumb">
+            <svg width="52" height="38" viewBox="0 0 52 38"><rect x="9" y="3" width="34" height="23" rx="2" fill="#22314E" stroke="#5C6E8C"/><path d="M5 28h42l3 5H2z" fill="#2B3A54"/></svg>
+          </div>
+          <div class="item-info">
+            <b>Workstation 16" · Core i9 · 128 GB DDR5 · 2 TB</b>
+            <span>SKU WS-16-i9-128 · Tijuana · entrega 24–48 h</span>
+          </div>
+          <div class="qty"><span>−</span><b>1</b><span>+</span></div>
+          <div class="line-price money">$58,900.00</div>
+          <div class="remove">×</div>
+        </div>
+        <div class="item">
+          <div class="thumb">
+            <svg width="52" height="38" viewBox="0 0 52 38"><rect x="12" y="4" width="28" height="30" rx="3" fill="#1A2740" stroke="#40506B"/><rect x="19" y="10" width="14" height="6" rx="1" fill="#3DDC97" opacity=".7"/><circle cx="26" cy="26" r="2" fill="#F5B547"/></svg>
+          </div>
+          <div class="item-info">
+            <b>UPS interactivo 1500 VA · 900 W · 8 tomas</b>
+            <span>SKU UPS-1500-8T · CDMX · entrega 48–72 h</span>
+          </div>
+          <div class="qty"><span>−</span><b>1</b><span>+</span></div>
+          <div class="line-price money">$4,290.00</div>
+          <div class="remove">×</div>
+        </div>
+        <div class="item">
+          <div class="thumb">
+            <svg width="52" height="38" viewBox="0 0 52 38"><path d="M14 12a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v14l-6-3H20l-6 3z" fill="#1A2740" stroke="#40506B"/><rect x="21" y="14" width="10" height="3" rx="1.5" fill="#8B5CF6" opacity=".8"/></svg>
+          </div>
+          <div class="item-info">
+            <b>Mochila ejecutiva 17" · compartimento protegido</b>
+            <span>SKU MOC-17-BK · Tijuana · entrega 24 h</span>
+          </div>
+          <div class="qty"><span>−</span><b>1</b><span>+</span></div>
+          <div class="line-price money">$1,190.00</div>
+          <div class="remove">×</div>
+        </div>
+      </div>
+
+      <div class="note-bar card-flat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3DDC97" stroke-width="1.8"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span><b>Compra protegida.</b> Factura CFDI 4.0 automática al confirmar el pago · devoluciones 30 días</span>
+      </div>
+
+      <div class="note-bar card-flat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93A4C3" stroke-width="1.8"><path d="M20 12a8 8 0 1 0-3 6.2V21l3-1v-4"/></svg>
+        <span>¿Necesitas algo más? <b>El asistente puede completar tu equipo</b> (antivirus, Office, base de carga) antes de pagar.</span>
+        <button class="btn btn-ghost" style="height:32px; margin-left:auto; border-color:rgba(47,129,247,.35); color:#8FBFFF">Preguntar al asistente</button>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card card">
+          <span class="edit">Cambiar</span>
+          <h4>Enviar a</h4>
+          <b>Comercial del Norte · Tijuana</b>
+          <p>Blvd. Agua Caliente 4558, Col. Chapultepec<br>Tijuana, B.C. 22440 · entrega 24–48 h</p>
+        </div>
+        <div class="info-card card">
+          <span class="edit">Cambiar</span>
+          <h4>Facturar a</h4>
+          <b>Comercial del Norte, S.A. de C.V.</b>
+          <p>RFC CNO850312H45 · Régimen 601<br>Uso CFDI G03 · CFDI 4.0 automático</p>
+        </div>
+      </div>
+      <div class="card" style="padding:12px 16px; display:flex; align-items:center; gap:12px">
+        <div style="flex:1">
+          <div style="font-size:10.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em">Después de esta compra</div>
+          <div style="font-size:12px; margin-top:3px">Cupo disponible <b class="money" style="font-size:14px">$46,319.20</b></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:10.5px; color:var(--dim)">Pago sugerido</div>
+          <div style="font-size:12px; font-weight:600">30 dic 2026</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="col-sum">
+      <div class="sum-card card">
+        <h3>Resumen</h3>
+        <div class="sum-row"><span>Subtotal</span><b class="money">$64,380.00</b></div>
+        <div class="sum-row"><span>IVA (16 %)</span><b class="money">$10,300.80</b></div>
+        <div class="sum-row"><span>Envío</span><b style="color:var(--green)">Gratis</b></div>
+        <div class="sum-total"><span>Total</span><b class="money">$74,680.80</b></div>
+      </div>
+
+      <div class="sum-card card">
+        <div class="pay-title">
+          <h3>¿Cómo quieres pagar?</h3>
+          <span class="pill pill-blue">Puedes combinar</span>
+        </div>
+
+        <div class="pay-option on">
+          <div class="radio"></div>
+          <div class="pay-body">
+            <b>Puntos IAMET <span class="pill pill-green" style="height:19px">Aplicado</span></b>
+            <p>1,000 pts disponibles · valor $1.00 por punto</p>
+          </div>
+          <div class="pay-amount money">−$1,000.00<small>tope 30 %</small></div>
+        </div>
+
+        <div class="pay-option on-credit">
+          <div class="radio"></div>
+          <div class="pay-body">
+            <b>Crédito IAMET <span class="pill pill-amber" style="height:19px">30 días</span></b>
+            <p>Disponible $120,000.00 · sin intereses · pago al 30 de diciembre</p>
+          </div>
+          <div class="pay-amount money">$73,680.80<small>restante</small></div>
+        </div>
+
+        <div class="pay-option">
+          <div class="radio"></div>
+          <div class="pay-body">
+            <b>Pago en línea</b>
+            <p>Tarjeta, SPEI, OXXO o 12 meses sin intereses</p>
+          </div>
+          <div class="pay-amount money">$74,680.80<small>sin puntos</small></div>
+        </div>
+
+        <div class="pay-total">
+          <div class="row"><span>Total del pedido</span><b class="money">$74,680.80</b></div>
+          <div class="row"><span>Puntos aplicados</span><b class="money" style="color:var(--green)">−$1,000.00</b></div>
+          <div class="row"><span>Crédito a 30 días</span><b class="money">$73,680.80</b></div>
+          <div class="row big"><span>A pagar hoy</span><b class="money">$0.00</b></div>
+        </div>
+
+        <button class="btn btn-primary confirm">Confirmar pedido a crédito</button>
+        <div class="legal">Al confirmar se reserva tu cupo y se genera la orden.<br>La factura CFDI 4.0 se emite al validar el pedido.</div>
+      </div>
+
+    </aside>
+  </main>
+</div>
+</body>
+</html>

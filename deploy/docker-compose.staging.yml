@@ -1,0 +1,137 @@
+# ecom.iamet.mx · staging
+# Se ejecuta desde /opt/apps/ecom-iamet/staging con:
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging up -d
+# No define nginx ni postgres: usa global_nginx y global_postgres_db.
+
+name: ecom-iamet-staging
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  web:
+    image: ${REGISTRY:-local}/ecom-web:${IMAGE_TAG:-staging}
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      target: runner
+    container_name: ecom_web_staging
+    restart: unless-stopped
+    env_file: .env.staging
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_PUBLIC_API_URL: https://ecom.iamet.mx/api
+      INTERNAL_API_URL: http://ecom_api_staging:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - infra_network
+      - internal
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging: *default-logging
+
+  api:
+    image: ${REGISTRY:-local}/ecom-api:${IMAGE_TAG:-staging}
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+      target: runner
+    container_name: ecom_api_staging
+    restart: unless-stopped
+    env_file: .env.staging
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      meili:
+        condition: service_healthy
+    networks:
+      - infra_network
+      - internal
+    expose:
+      - "4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    logging: *default-logging
+
+  worker:
+    image: ${REGISTRY:-local}/ecom-api:${IMAGE_TAG:-staging}
+    command: ["node", "dist/worker.js"]
+    container_name: ecom_worker_staging
+    restart: unless-stopped
+    env_file: .env.staging
+    environment:
+      NODE_ENV: production
+      WORKER: "true"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+    logging: *default-logging
+
+  redis:
+    image: redis:8.8-alpine
+    container_name: ecom_redis_staging
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+
+  meili:
+    image: getmeili/meilisearch:v1.59.0
+    container_name: ecom_meili_staging
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?define MEILI_MASTER_KEY en .env.staging}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meili_data:/meili_data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+
+volumes:
+  redis_data:
+    name: ecom_redis_staging_data
+  meili_data:
+    name: ecom_meili_staging_data
+
+networks:
+  infra_network:
+    external: true
+  internal:
+    name: ecom_staging_internal
+    driver: bridge

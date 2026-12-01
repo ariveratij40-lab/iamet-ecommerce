@@ -1,0 +1,22 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Entornos y secretos (nunca se suben)
+.env
+.env.*
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Construcciones y cachés
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Sistema
+.DS_Store
+*.log

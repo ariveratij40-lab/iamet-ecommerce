@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  infra:
+    name: Validar infraestructura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar compose de staging y producción
+        run: |
+          python3 - <<'PY'
+          import yaml, sys
+          for f in ("deploy/docker-compose.staging.yml", "deploy/docker-compose.prod.yml"):
+              with open(f) as fh:
+                  yaml.safe_load(fh)
+              print(f"{f}: OK")
+          PY
+      - name: ShellCheck de los scripts de despliegue
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          shellcheck deploy/deploy.sh deploy/migrate.sh deploy/rollback.sh
+
+  build:
+    name: Lint, tipos, pruebas y build
+    runs-on: ubuntu-latest
+    if: hashFiles('package.json') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test -- --run
+      - run: pnpm build

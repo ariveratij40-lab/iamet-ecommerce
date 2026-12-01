@@ -1,0 +1,68 @@
+direction: down
+
+vars: {
+  d2-config: {
+    theme-id: 200
+    pad: 40
+  }
+}
+
+cliente: "Cliente\nnavegador / móvil" {shape: person}
+
+borde: "Borde · TLS" {
+  direction: right
+  style: {fill: "#0d1522"; stroke: "#3b4d6b"; font-color: "#9fb3d1"}
+  nginx: "global_nginx\necom.iamet.mx" {
+    style: {fill: "#1d2b45"; stroke: "#2f81f7"; font-color: "#e8eefc"}
+  }
+}
+
+vps: "VPS IONOS · Docker Compose · infra_network" {
+  direction: right
+  style: {fill: "#0d1522"; stroke: "#3b4d6b"; font-color: "#9fb3d1"}
+
+  web: "ecom_web\nNext.js 16 · React 19\nstorefront + admin" {
+    style: {fill: "#122036"; stroke: "#2f81f7"; font-color: "#e8eefc"}
+  }
+  api: "ecom_api\nNestJS 12 · Prisma 7\npuntos · crédito · pedidos" {
+    style: {fill: "#122036"; stroke: "#2f81f7"; font-color: "#e8eefc"}
+  }
+  worker: "ecom_worker\nBullMQ\nsincronización · CFDI · IA" {
+    style: {fill: "#122036"; stroke: "#2f81f7"; font-color: "#e8eefc"}
+  }
+}
+
+datos: "Datos y almacenamiento" {
+  direction: right
+  style: {fill: "#0d1522"; stroke: "#3b4d6b"; font-color: "#9fb3d1"}
+
+  pg: "global_postgres_db\nPostgreSQL 17\necom_iamet · pgvector" {shape: cylinder; style: {fill: "#0f2a24"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+  redis: "ecom_redis\nsesiones · caché · colas" {shape: cylinder; style: {fill: "#0f2a24"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+  meili: "ecom_meili\nbuscador facetado" {shape: cylinder; style: {fill: "#0f2a24"; stroke: "#3ddc97"; font-color: "#e8eefc"}}
+  r2: "Cloudflare R2\niamet-assets" {shape: cloud; style: {fill: "#1b2233"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+}
+
+ext: "Servicios externos" {
+  direction: right
+  style: {fill: "#0d1522"; stroke: "#3b4d6b"; font-color: "#9fb3d1"}
+
+  pay: "Mercado Pago · Conekta\nOXXO · SPEI · tarjeta · MSI" {style: {fill: "#1b2233"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+  pac: "PAC\nCFDI 4.0 · REP" {style: {fill: "#1b2233"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+  llm: "Proveedor LLM\nOpenAI / Anthropic" {style: {fill: "#1b2233"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+  dist: "Distribuidores\nAPI · CSV · XLSX · XML" {style: {fill: "#1b2233"; stroke: "#8b5cf6"; font-color: "#e8eefc"}}
+}
+
+cliente -> borde.nginx: "HTTPS 443"
+borde.nginx -> vps.web: "tienda"
+borde.nginx -> vps.api: "/api"
+vps.web -> vps.api: "SSR / fetch" {style.stroke-dash: 3}
+vps.api -> datos.pg: "SQL"
+vps.api -> datos.redis: "caché"
+vps.api -> datos.meili: "índice"
+vps.worker -> datos.redis: "colas"
+vps.worker -> datos.pg: "jobs"
+vps.worker -> datos.r2: "assets"
+vps.api -> ext.pay: "webhooks"
+vps.api -> ext.pac: "timbrado"
+vps.api -> ext.llm: "tools"
+vps.worker -> ext.dist: "ingesta"

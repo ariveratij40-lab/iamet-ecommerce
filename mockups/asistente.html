@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Mockup · Asistente IA</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .main { padding: 0; }
+  .chat-col { flex: 1; display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--stroke); }
+  .chat-head { height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--stroke); background: rgba(18,27,46,.6); }
+  .chat-head .ai-orb { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7FB6FF, #2F81F7 45%, #123A85 100%); box-shadow: 0 0 18px rgba(47,129,247,.5); }
+  .chat-head b { font-size: 14px; display: block; }
+  .chat-head span { font-size: 11px; color: var(--dim); }
+  .chat-head .pill { margin-left: auto; }
+
+  .thread { flex: 1; padding: 16px 24px 6px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+
+  .msg-user { align-self: flex-end; max-width: 520px; background: linear-gradient(145deg, #3B8CF8, #1F6BE0); color: #fff; padding: 11px 16px; border-radius: 16px 16px 4px 16px; font-size: 13px; box-shadow: 0 10px 24px rgba(47,129,247,.28); }
+
+  .msg-ai { display: flex; gap: 12px; align-items: flex-start; }
+  .msg-ai .ai-orb { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7FB6FF, #2F81F7 45%, #123A85 100%); box-shadow: 0 0 16px rgba(47,129,247,.45); margin-top: 2px; }
+  .bubble { flex: 1; background: linear-gradient(150deg, #16223A, #121B2E); border: 1px solid var(--stroke); border-radius: 4px 16px 16px 16px; padding: 14px 16px; box-shadow: var(--shadow-out); }
+  .bubble p { font-size: 13px; color: #D7E2F5; }
+  .bubble p b { color: #fff; }
+  .bubble .note { font-size: 11.5px; color: var(--dim); margin-top: 6px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .pcard { background: var(--bg-2); border: 1px solid var(--stroke); border-radius: 12px; padding: 10px 11px; position: relative; }
+  .pcard.best { border-color: rgba(61,220,151,.5); box-shadow: 0 0 0 1px rgba(61,220,151,.15), 0 10px 24px rgba(0,0,0,.3); }
+  .pcard .tag { position: absolute; top: -8px; left: 10px; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #04241A; background: var(--green); padding: 2px 7px; border-radius: 999px; }
+  .pcard .pic { height: 48px; display: grid; place-items: center; margin-bottom: 6px; }
+  .pcard .name { font-size: 11px; font-weight: 600; line-height: 1.28; height: 28px; }
+  .pcard .spec { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+  .pcard .row { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; }
+  .pcard .price { font-size: 13px; font-weight: 700; }
+  .pcard .stock { font-size: 10px; color: var(--green); }
+  .pcard .stock.low { color: var(--amber); }
+
+  .compare { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10.2px; }
+  .compare th { text-align: left; color: var(--dim); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--stroke); text-transform: uppercase; letter-spacing: .06em; font-size: 9.5px; }
+  .compare td { padding: 4px 8px; color: #C7D4EA; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .compare td:first-child { color: var(--dim); }
+  .compare tr:last-child td { border-bottom: none; }
+
+  .bundle { margin-top: 10px; border: 1px solid rgba(139,92,246,.3); background: linear-gradient(150deg, rgba(139,92,246,.09), rgba(139,92,246,.02)); border-radius: 12px; padding: 10px 12px; }
+  .bundle-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+  .bundle-head .pill { margin-left: auto; }
+  .bundle-items { display: flex; gap: 8px; margin-top: 9px; }
+  .b-item { flex: 1; background: rgba(11,18,32,.55); border: 1px solid var(--stroke); border-radius: 10px; padding: 7px 9px; }
+  .b-item .n { font-size: 10.5px; font-weight: 600; }
+  .b-item .p { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .bundle-foot { display: flex; align-items: center; margin-top: 10px; gap: 10px; }
+  .bundle-foot .total { font-size: 12px; color: var(--muted); }
+  .bundle-foot .total b { color: var(--text); font-size: 14px; }
+  .bundle-foot .save { font-size: 10.5px; color: var(--green); }
+
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .actions .btn { height: 34px; font-size: 12px; padding: 0 14px; }
+
+  .composer { padding: 12px 24px 18px; border-top: 1px solid var(--stroke); background: rgba(14,23,40,.7); }
+  .sugg { display: flex; gap: 8px; margin-bottom: 9px; }
+  .sugg span { font-size: 11px; color: #A9C6F0; border: 1px solid rgba(47,129,247,.3); background: rgba(47,129,247,.07); padding: 5px 10px; border-radius: 999px; }
+  .input { height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px; background: var(--bg-2); border: 1px solid rgba(47,129,247,.3); border-radius: 14px; box-shadow: var(--shadow-in); }
+  .input span { flex: 1; color: var(--dim); font-size: 13px; }
+  .input .send { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(145deg, #3B8CF8, #1F6BE0); display: grid; place-items: center; color: #fff; font-size: 16px; box-shadow: 0 6px 16px rgba(47,129,247,.35); }
+
+  /* Panel derecho */
+  .side { width: 352px; flex: 0 0 352px; padding: 20px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; background: rgba(11,18,32,.35); }
+  .side h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+  .ctx { padding: 13px 14px; }
+  .ctx .row { display: flex; justify-content: space-between; font-size: 11.5px; padding: 4px 0; color: var(--muted); }
+  .ctx .row b { color: var(--text); font-weight: 600; }
+  .ctx .row b.hl { color: var(--green); }
+  .tools { padding: 13px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .tool { display: flex; align-items: center; gap: 9px; font-size: 11.5px; color: #C7D4EA; }
+  .tool i { width: 18px; height: 18px; border-radius: 6px; background: rgba(61,220,151,.12); border: 1px solid rgba(61,220,151,.35); display: grid; place-items: center; color: var(--green); font-style: normal; font-size: 9px; flex: 0 0 18px; }
+  .tool span { margin-left: auto; color: var(--dim); font-size: 10px; }
+  .metric { display: flex; gap: 10px; }
+  .metric div { flex: 1; height: 70px; padding: 11px 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--stroke); }
+  .metric .v { font-size: 18px; font-weight: 700; }
+  .metric .k { font-size: 10px; color: var(--dim); margin-top: 1px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">I</div>
+      <div class="brand-name">IAMET</div>
+      <div class="brand-tag">ecom</div>
+    </div>
+    <div class="search">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      Buscar por producto, marca o número de parte…
+      <span class="hint">Ctrl K</span>
+    </div>
+    <nav class="nav">
+      <span class="active">Productos</span><span>Marcas</span><span>Ofertas</span><span>Soluciones</span><span>Soporte</span>
+    </nav>
+    <div class="top-right">
+      <div class="icon-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/></svg>
+      </div>
+      <div class="user">
+        <div class="avatar">CN</div>
+        <div class="user-meta"><b>Comercial del Norte</b><span>Lista B2B · Crédito 30 días</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="chat-col">
+      <div class="chat-head">
+        <div class="ai-orb"></div>
+        <div>
+          <b>Asistente IAMET</b>
+          <span>Catálogo en vivo · stock por sucursal · precios de tu lista</span>
+        </div>
+        <div class="pill pill-green">En línea</div>
+      </div>
+
+      <div class="thread">
+        <div class="msg-user">Busco una PC con Core i9 y 126 GB de RAM</div>
+
+        <div class="msg-ai">
+          <div class="ai-orb"></div>
+          <div class="bubble">
+            <p>Encontré <b>3 equipos con Core i9</b>. Ninguno tiene exactamente 126 GB: la memoria se instala en módulos de 8, 16 o 32 GB, así que <b>la configuración más cercana es 128 GB</b>. Estos son los que tienen stock hoy:</p>
+
+            <div class="cards">
+              <div class="pcard best">
+                <div class="tag">Mejor match</div>
+                <div class="pic">
+                  <svg width="64" height="42" viewBox="0 0 64 42"><rect x="12" y="4" width="40" height="26" rx="2" fill="#22314E" stroke="#5C6E8C"/><path d="M7 32h50l3 6H4z" fill="#2B3A54"/></svg>
+                </div>
+                <div class="name">Workstation 16"<br>i9-14900HX</div>
+                <div class="spec">128 GB DDR5 · 2 TB · RTX 4070</div>
+                <div class="row"><span class="price money">$58,900</span><span class="stock">Tijuana · 4</span></div>
+              </div>
+              <div class="pcard">
+                <div class="pic">
+                  <svg width="46" height="46" viewBox="0 0 46 46"><rect x="9" y="4" width="28" height="38" rx="3" fill="#1A2740" stroke="#40506B"/><circle cx="23" cy="14" r="3" fill="#3B8CF8" opacity=".8"/><rect x="15" y="22" width="16" height="2" rx="1" fill="#3DDC97" opacity=".7"/></svg>
+                </div>
+                <div class="name">Torre de escritorio<br>i9-14900K</div>
+                <div class="spec">128 GB DDR5 · 1 TB · RTX 4060</div>
+                <div class="row"><span class="price money">$52,400</span><span class="stock">CDMX · 6</span></div>
+              </div>
+              <div class="pcard">
+                <div class="pic">
+                  <svg width="62" height="40" viewBox="0 0 62 40"><rect x="12" y="4" width="38" height="24" rx="2" fill="#22314E" stroke="#5C6E8C"/><path d="M7 30h48l3 6H4z" fill="#2B3A54"/></svg>
+                </div>
+                <div class="name">Workstation 14"<br>i9-13900H</div>
+                <div class="spec">64 GB (ampliable 128) · 1 TB</div>
+                <div class="row"><span class="price money">$41,900</span><span class="stock low">GDL · 2</span></div>
+              </div>
+            </div>
+
+            <table class="compare">
+              <tr><th></th><th>Workstation 16"</th><th>Torre i9</th><th>Workstation 14"</th></tr>
+              <tr><td>RAM</td><td>128 GB DDR5</td><td>128 GB DDR5</td><td>64 GB · 2 slots libres</td></tr>
+              <tr><td>Gráficos</td><td>RTX 4070 8 GB</td><td>RTX 4060 8 GB</td><td>RTX 4050 6 GB</td></tr>
+              <tr><td>Garantía</td><td>3 años</td><td>3 años</td><td>2 años</td></tr>
+              <tr><td>Entrega</td><td>24–48 h</td><td>48–72 h</td><td>24 h</td></tr>
+            </table>
+
+            <div class="bundle">
+              <div class="bundle-head">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B79CFF" stroke-width="1.8"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/></svg>
+                Para completar la Workstation 16"
+                <span class="pill pill-purple">Bundle −5 %</span>
+              </div>
+              <div class="bundle-items">
+                <div class="b-item"><div class="n">Antivirus 1 año</div><div class="p money">$890.00</div></div>
+                <div class="b-item"><div class="n">Office 365 Business</div><div class="p money">$2,899.00</div></div>
+                <div class="b-item"><div class="n">Mochila 17"</div><div class="p money">$1,190.00</div></div>
+                <div class="b-item"><div class="n">UPS 1500 VA</div><div class="p money">$4,290.00</div></div>
+              </div>
+              <div class="bundle-foot">
+                <span class="total">Total <b class="money">$8,805.55</b></span>
+                <span class="save">ahorras $463.45</span>
+                <button class="btn btn-green" style="margin-left:auto; height:32px; font-size:11.5px">Agregar los 4</button>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn">Comparar en detalle</button>
+              <button class="btn">Ver ficha de la Workstation</button>
+              <button class="btn">Preguntar por mayoreo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="sugg">
+          <span>¿Qué UPS le queda mejor?</span>
+          <span>Compáralas en una tabla</span>
+          <span>¿Cuánto crédito tengo?</span>
+        </div>
+        <div class="input">
+          <span>Pregunta lo que necesites…</span>
+          <div class="send">→</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <h3>El agente en acción</h3>
+      <div class="ctx card">
+        <div class="row"><span>Intención detectada</span><b>PC · i9 · RAM ≥ 126 GB</b></div>
+        <div class="row"><span>Normalización</span><b class="hl">128 GB (módulos)</b></div>
+        <div class="row"><span>Catálogo consultado</span><b>24,310 SKUs</b></div>
+        <div class="row"><span>Stock verificado</span><b>3 sucursales</b></div>
+        <div class="row"><span>Precio aplicado</span><b>Lista B2B</b></div>
+      </div>
+
+      <h3>Herramientas ejecutadas</h3>
+      <div class="tools card">
+        <div class="tool"><i>✓</i> search_catalog <span>320 ms</span></div>
+        <div class="tool"><i>✓</i> get_stock <span>95 ms</span></div>
+        <div class="tool"><i>✓</i> compare_products <span>410 ms</span></div>
+        <div class="tool"><i>✓</i> recommend_bundle <span>280 ms</span></div>
+      </div>
+
+      <div class="card" style="padding:13px 14px; border-color:rgba(61,220,151,.3); background:linear-gradient(150deg, rgba(61,220,151,.08), rgba(61,220,151,.02))">
+        <div style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3DDC97" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg>
+          Bundle listo para agregar
+        </div>
+        <p style="font-size:11px; color:var(--muted); margin-top:5px; line-height:1.5">Los 4 complementos son compatibles con la Workstation 16" y tienen stock.</p>
+        <button class="btn btn-green" style="width:100%; height:34px; font-size:12px; margin-top:9px">Agregar los 4 al carrito</button>
+      </div>
+
+      <div class="card-flat" style="padding:12px 14px; font-size:11px; color:var(--muted); line-height:1.55; margin-top:auto">
+        <b style="color:var(--text)">Regla del agente:</b> solo responde con precios, existencias y especificaciones de la base de datos. Nunca inventa stock ni promete crédito.
+      </div>
+    </aside>
+  </main>
+</div>
+</body>
+</html>
