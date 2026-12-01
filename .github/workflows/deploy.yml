@@ -42,4 +42,4 @@ jobs:
             cd /opt/apps/ecom-iamet/${{ env.TARGET }}
             git fetch --tags --force
             git checkout --force "${{ github.ref_name }}"
-            IMAGE_TAG="$(git rev-parse --short=12 HEAD)" ./deploy.sh "${{ env.TARGET }}"
+            IMAGE_TAG="$(git rev-parse --short=12 HEAD)" ./deploy/deploy.sh "${{ env.TARGET }}"

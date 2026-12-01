@@ -1,0 +1,21 @@
+{
+  "name": "@ecom/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Procesamiento en segundo plano con BullMQ (catálogo, cotizaciones, reportes)",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ecom/shared": "workspace:*",
+    "bullmq": "^6.7.10",
+    "ioredis": "^6.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
+  }
+}

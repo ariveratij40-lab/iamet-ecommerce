@@ -1,22 +1,26 @@
 # Despliegue de ecom.iamet.mx en el VPS IONOS
 
-Esta carpeta contiene el andamiaje de despliegue. **Aún no se ha ejecutado nada en el VPS**: requiere acceso SSH y los secretos de cada servicio.
+Esta carpeta contiene Compose, scripts, plantillas de entorno y la configuración de `global_nginx`. **Aún no se ha ejecutado nada en el VPS**: requiere acceso SSH y los secretos de cada servicio.
 
 ## 1. Estructura
 
+Cada entorno es un clon completo del repositorio. Los archivos Compose viven en `deploy/`, el `.env` privado en la raíz del clon y el contexto de build (`..` relativo a `deploy/`) es la raíz del monorepo:
+
 ```
 /opt/apps/ecom-iamet/
-├── staging/
-│   ├── docker-compose.staging.yml
-│   ├── .env.staging          (creado desde .env.staging.example, chmod 600)
+├── staging/                        ← git clone del repositorio
+│   ├── .env.staging                (copiado de deploy/.env.staging.example, chmod 600)
 │   ├── .previous_tag
-│   └── releases/
-└── prod/
-    ├── docker-compose.prod.yml
-    ├── .env.prod
-    ├── .previous_tag
-    └── releases/
+│   ├── deploy/
+│   │   ├── docker-compose.staging.yml
+│   │   ├── deploy.sh · migrate.sh · rollback.sh
+│   │   └── nginx/ecom.iamet.mx.conf
+│   ├── apps/web · apps/api · apps/worker
+│   └── packages/shared · packages/ui
+└── prod/                           ← otro clon, con .env.prod y deploy/docker-compose.prod.yml
 ```
+
+Dentro de Compose, `env_file: ../.env.staging` se resuelve respecto de `deploy/`, es decir, la raíz del entorno. Los scripts calculan esa raíz a partir de su propia ubicación (`$(dirname "$0")/..`), así que funcionan igual si el clon se mueve.
 
 ## 2. Requisitos previos
 
@@ -77,30 +81,33 @@ docker exec global_nginx certbot certonly --webroot -w /var/www/certbot \
 ## 3. Primer despliegue
 
 ```bash
-# 1) Copiar el proyecto
-sudo mkdir -p /opt/apps/ecom-iamet/{staging,prod}
+# 1) Clonar el repositorio en la raíz del entorno
+sudo mkdir -p /opt/apps/ecom-iamet
 sudo chown -R "$USER":"$USER" /opt/apps/ecom-iamet
-git clone <repositorio> /opt/apps/ecom-iamet/staging
-
-# 2) Variables de entorno
+git clone https://github.com/ariveratij40-lab/iamet-ecommerce.git /opt/apps/ecom-iamet/staging
 cd /opt/apps/ecom-iamet/staging
-cp /ruta/deploy/.env.staging.example .env.staging
+
+# 2) Variables de entorno en la raíz del clon (no dentro de deploy/)
+cp deploy/.env.staging.example .env.staging
 chmod 600 .env.staging
 $EDITOR .env.staging       # completar secretos
 
-# 3) Permisos de scripts
-chmod +x deploy.sh migrate.sh rollback.sh
+# 3) Compilar y verificar las imágenes antes de levantar nada
+docker compose --env-file .env.staging -f deploy/docker-compose.staging.yml build web api
+docker run --rm --entrypoint sh local/ecom-api:staging -c 'ls dist/main.js dist/worker.js'
 
 # 4) Desplegar
-./deploy.sh staging
+./deploy/deploy.sh staging
 ```
 
-El script construye imágenes etiquetadas con el SHA de Git, aplica migraciones, levanta los contenedores y espera a que `ecom_api_staging` y `ecom_web_staging` estén `healthy`. Si no lo logran, revierte a la etiqueta anterior.
+El script construye imágenes etiquetadas con el SHA de Git, aplica migraciones (en F1 aún no hay esquema Prisma y se omite), levanta los contenedores y espera a que `ecom_api_staging` y `ecom_web_staging` estén `healthy`. Si no lo logran, revierte a la etiqueta anterior.
+
+El servicio `worker` no construye imagen propia: reutiliza `local/ecom-api:<tag>` y ejecuta `node dist/worker.js`, que el Dockerfile de la API genera a partir de `apps/worker`.
 
 ## 4. Publicar el dominio en global_nginx
 
 ```bash
-docker cp /ruta/deploy/nginx/ecom.iamet.mx.conf global_nginx:/etc/nginx/conf.d/ecom.iamet.mx.conf
+docker cp /opt/apps/ecom-iamet/prod/deploy/nginx/ecom.iamet.mx.conf global_nginx:/etc/nginx/conf.d/ecom.iamet.mx.conf
 docker exec global_nginx nginx -t
 docker exec global_nginx nginx -s reload
 ```
@@ -109,13 +116,16 @@ Para staging, reemplazar `ecom_api_prod`/`ecom_web_prod` por `ecom_api_staging`/
 
 ## 5. Operación
 
+Ejecutar desde la raíz del entorno (`/opt/apps/ecom-iamet/prod` o `.../staging`):
+
 | Tarea | Comando |
 |---|---|
-| Estado | `docker compose -f docker-compose.prod.yml ps` |
-| Logs | `docker compose -f docker-compose.prod.yml logs -f api` |
-| Migrar | `./migrate.sh prod` |
-| Revertir | `./rollback.sh prod <etiqueta>` |
-| Reiniciar un servicio | `docker compose -f docker-compose.prod.yml restart api` |
+| Estado | `docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod ps` |
+| Logs | `docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod logs -f api` |
+| Reconstruir imágenes | `docker compose --env-file .env.prod -f deploy/docker-compose.prod.yml build web api` |
+| Migrar | `./deploy/migrate.sh prod` |
+| Revertir | `./deploy/rollback.sh prod <etiqueta>` |
+| Reiniciar un servicio | `docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod restart api` |
 | Consola de base | `docker exec -it global_postgres_db psql -U ecom_iamet_prod -d ecom_iamet_prod` |
 
 ## 6. Respaldos
@@ -141,7 +151,8 @@ gunzip -c ecom_2026-11-30.dump.gz | docker exec -i global_postgres_db pg_restore
 | Imágenes rotas | `R2_PUBLIC_URL`, CORS del bucket, prefijo correcto |
 | Migración falla | `DATABASE_URL`, extensiones `vector`/`pg_trgm`, permisos del rol |
 | Webhooks no procesan | firma del proveedor, `webhook_events` con error, reloj del VPS (`timedatectl`) |
-| Búsqueda vacía | índice de Meilisearch no reconstruido: `docker compose exec api node dist/jobs/reindex.js` |
+| Búsqueda vacía | índice de Meilisearch no reconstruido: `docker compose -f deploy/docker-compose.prod.yml exec api node dist/jobs/reindex.js` |
+| El worker no arranca | `docker logs ecom_worker_prod`; debe mostrar `[worker] escuchando ecom-invoices` y conectar a Redis |
 
 ## 8. Endurecimiento del host
 

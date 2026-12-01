@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+# BullMQ usa msgpackr-extract (módulo nativo opcional); su script de
+# instalación solo compila el binding y puede ejecutarse.
+allowBuilds:
+  msgpackr-extract: true
+
+minimumReleaseAgeExclude:
+  - globals@17.15.0
